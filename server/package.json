@@ -1,4 +1,12 @@
+
 {
+  "name": "government-scheme-server",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
   "dependencies": {
     "cors": "^2.8.6",
     "csv-parser": "^3.2.0",

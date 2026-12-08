@@ -31,10 +31,10 @@ export function ConfidenceScore({ schemeName, scheme, formData, isLoading = fals
 
   const confidencePercent = score.confidenceScore;
   const getColor = (percent) => {
-    if (percent >= 85) return "#10b981";
-    if (percent >= 70) return "#3b82f6";
-    if (percent >= 50) return "#f59e0b";
-    return "#ef4444";
+    if (percent >= 85) return "var(--ok)";
+    if (percent >= 70) return "var(--ink)";
+    if (percent >= 50) return "var(--marigold)";
+    return "var(--bad)";
   };
 
   const getText = (percent) => {
@@ -54,7 +54,7 @@ export function ConfidenceScore({ schemeName, scheme, formData, isLoading = fals
       >
         <div style={styles.header}>
           <div style={styles.titleSection}>
-            <p style={styles.label}>⭐ AI Confidence Score</p>
+            <p style={styles.label}>AI confidence score</p>
             <h4 style={styles.title}>{getText(confidencePercent)}</h4>
             {score.confidenceReason && (
               <p style={styles.reasonText}>{score.confidenceReason}</p>
@@ -65,7 +65,7 @@ export function ConfidenceScore({ schemeName, scheme, formData, isLoading = fals
           </div>
         </div>
 
-        <div style={{...styles.progressBar, background: "#e8eef7"}}>
+        <div style={{...styles.progressBar, background: "var(--rule)"}}>
           <div
             style={{
               ...styles.progressFill,
@@ -80,7 +80,7 @@ export function ConfidenceScore({ schemeName, scheme, formData, isLoading = fals
           <div style={styles.details}>
             {score.matchBreakdown && (
               <div style={styles.detailSection}>
-                <p style={styles.detailTitle}>📊 Match Breakdown:</p>
+                <p style={styles.detailTitle}>Match breakdown</p>
                 <div style={styles.breakdownGrid}>
                   {Object.entries(score.matchBreakdown).map(([key, val]) => (
                     <div key={key} style={styles.breakdownItem}>
@@ -105,7 +105,7 @@ export function ConfidenceScore({ schemeName, scheme, formData, isLoading = fals
 
             {score.strengths && score.strengths.length > 0 && (
               <div style={styles.detailSection}>
-                <p style={styles.detailTitle}>✨ Strengths:</p>
+                <p style={styles.detailTitle}>Strengths</p>
                 <div style={styles.list}>
                   {score.strengths.map((strength, i) => (
                     <div key={i} style={styles.listItem}>
@@ -119,7 +119,7 @@ export function ConfidenceScore({ schemeName, scheme, formData, isLoading = fals
 
             {score.riskFactors && score.riskFactors.length > 0 && (
               <div style={styles.detailSection}>
-                <p style={styles.riskTitle}>⚠️ Risk Factors:</p>
+                <p style={styles.riskTitle}>Risks</p>
                 <div style={styles.list}>
                   {score.riskFactors.map((risk, i) => (
                     <div key={i} style={styles.riskItem}>
@@ -133,7 +133,7 @@ export function ConfidenceScore({ schemeName, scheme, formData, isLoading = fals
 
             {score.recommendations && score.recommendations.length > 0 && (
               <div style={styles.detailSection}>
-                <p style={styles.recommendationTitle}>💡 Recommendations:</p>
+                <p style={styles.recommendationTitle}>What to do next</p>
                 <div style={styles.list}>
                   {score.recommendations.map((rec, i) => (
                     <div key={i} style={styles.recommendationItem}>
@@ -148,7 +148,7 @@ export function ConfidenceScore({ schemeName, scheme, formData, isLoading = fals
         )}
 
         <div style={styles.footer}>
-          {expanded ? "Hide details ▲" : "Show details ▼"}
+          {expanded ? "Hide details" : "Show details"}
         </div>
       </div>
     </div>
@@ -161,14 +161,14 @@ const styles = {
   },
   loadingBar: {
     height: "6px",
-    background: "linear-gradient(90deg, #0066cc, #0052a3, #0066cc)",
+    background: "var(--ink)",
     borderRadius: "3px",
     animation: "shimmer 2s infinite",
   },
   card: {
     background: "white",
-    border: "1.5px solid #e8eef7",
-    borderRadius: "10px",
+    border: "1.5px solid var(--rule)",
+    borderRadius: "4px",
     padding: "16px",
     cursor: "pointer",
     transition: "all 0.3s ease",
@@ -186,15 +186,14 @@ const styles = {
   label: {
     fontSize: "11px",
     fontWeight: "700",
-    color: "#6c757d",
+    color: "var(--muted)",
     margin: "0 0 4px 0",
-    textTransform: "uppercase",
-    letterSpacing: "0.4px",
   },
   title: {
+    fontFamily: "var(--font-display)",
     fontSize: "15px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: 0,
   },
   scoreDisplay: {
@@ -205,7 +204,7 @@ const styles = {
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
-    boxShadow: "0 4px 12px rgba(0, 102, 204, 0.2)",
+    boxShadow: "none",
   },
   percentage: {
     color: "white",
@@ -224,17 +223,17 @@ const styles = {
   },
   footer: {
     fontSize: "12px",
-    color: "#0066cc",
+    color: "var(--ink)",
     fontWeight: "600",
     textAlign: "center",
     marginTop: "12px",
     paddingTop: "12px",
-    borderTop: "1px solid #e8eef7",
+    borderTop: "1px solid var(--rule)",
   },
   details: {
     marginTop: "16px",
     paddingTop: "16px",
-    borderTop: "1px solid #e8eef7",
+    borderTop: "1px solid var(--rule)",
   },
   detailSection: {
     marginBottom: "16px",
@@ -242,24 +241,24 @@ const styles = {
   detailTitle: {
     fontSize: "12px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: "0 0 10px 0",
   },
   riskTitle: {
     fontSize: "12px",
     fontWeight: "700",
-    color: "#dc2626",
+    color: "var(--bad)",
     margin: "0 0 10px 0",
   },
   reasonText: {
     fontSize: "13px",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: "4px 0 0 0",
   },
   recommendationTitle: {
     fontSize: "12px",
     fontWeight: "700",
-    color: "#059669",
+    color: "var(--ok)",
     margin: "0 0 10px 0",
   },
   breakdownGrid: {
@@ -268,20 +267,20 @@ const styles = {
     gap: "12px",
   },
   breakdownItem: {
-    background: "#f8f9fd",
+    background: "var(--paper-2)",
     padding: "10px",
-    borderRadius: "8px",
-    border: "1px solid #e8eef7",
+    borderRadius: "3px",
+    border: "1px solid var(--rule)",
   },
   breakdownLabel: {
     fontSize: "11px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     marginBottom: "6px",
   },
   miniBar: {
     height: "4px",
-    background: "#e8eef7",
+    background: "var(--rule)",
     borderRadius: "2px",
     overflow: "hidden",
   },
@@ -291,7 +290,7 @@ const styles = {
   breakdownScore: {
     fontSize: "12px",
     fontWeight: "700",
-    color: "#0066cc",
+    color: "var(--ink)",
   },
   list: {
     display: "flex",
@@ -300,49 +299,49 @@ const styles = {
   },
   listItem: {
     fontSize: "12px",
-    color: "#4a5568",
+    color: "var(--text-2)",
     display: "flex",
     gap: "8px",
     alignItems: "flex-start",
-    background: "#f0f7ff",
+    background: "var(--tint)",
     padding: "8px",
-    borderRadius: "6px",
-    border: "1px solid #d4e3ff",
+    borderRadius: "3px",
+    border: "1px solid var(--rule)",
   },
   checkmark: {
-    color: "#10b981",
+    color: "var(--ok)",
     fontWeight: "700",
     minWidth: "20px",
   },
   riskItem: {
     fontSize: "12px",
-    color: "#7f1d1d",
+    color: "var(--bad)",
     display: "flex",
     gap: "8px",
     alignItems: "flex-start",
-    background: "#fef2f2",
+    background: "var(--bad-tint)",
     padding: "8px",
-    borderRadius: "6px",
-    border: "1px solid #fecaca",
+    borderRadius: "3px",
+    border: "1px solid var(--bad-rule)",
   },
   riskmark: {
-    color: "#dc2626",
+    color: "var(--bad)",
     fontWeight: "700",
     minWidth: "20px",
   },
   recommendationItem: {
     fontSize: "12px",
-    color: "#047857",
+    color: "var(--ok)",
     display: "flex",
     gap: "8px",
     alignItems: "flex-start",
-    background: "#f0fdf4",
+    background: "var(--ok-tint)",
     padding: "8px",
-    borderRadius: "6px",
-    border: "1px solid #bbf7d0",
+    borderRadius: "3px",
+    border: "1px solid var(--ok-rule)",
   },
   bullett: {
-    color: "#059669",
+    color: "var(--ok)",
     fontWeight: "700",
     minWidth: "20px",
   },

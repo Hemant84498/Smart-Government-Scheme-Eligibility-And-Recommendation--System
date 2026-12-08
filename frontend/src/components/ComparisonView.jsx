@@ -24,11 +24,16 @@ export function ComparisonView({ schemes, formData, isOpen, onClose }) {
     setLoading(false);
   };
 
+  // the modal is mounted before results exist, so (re)select the first three when schemes arrive
+  useEffect(() => {
+    setSelectedSchemes(schemes.slice(0, 3).map(s => s.id));
+  }, [schemes]);
+
   useEffect(() => {
     // initialize comparison with a quick local compare so UI isn't empty
     setComparison(buildLocalComparison());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schemes]);
+  }, [schemes, selectedSchemes]);
 
   function estimateScoreForScheme(scheme) {
     let score = 50;
@@ -68,14 +73,14 @@ export function ComparisonView({ schemes, formData, isOpen, onClose }) {
 
   return (
     <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
+      <div style={styles.modal} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div style={styles.header}>
-          <h2 style={styles.title}>⚖️ Scheme Comparison</h2>
-          <button style={styles.closeBtn} onClick={onClose}>✕</button>
+          <h2 style={styles.title}>Compare schemes</h2>
+          <button style={styles.closeBtn} onClick={onClose} aria-label="Close">×</button>
         </div>
 
         <div style={styles.selectorArea}>
-          <p style={styles.selectorLabel}>Select up to 3 schemes to compare:</p>
+          <p style={styles.selectorLabel}>Choose up to 3 schemes to compare</p>
           <div style={styles.schemeSelector}>
             {schemes.map(scheme => (
               <button
@@ -95,7 +100,7 @@ export function ComparisonView({ schemes, formData, isOpen, onClose }) {
             onClick={loadComparison}
             disabled={loading || selectedSchemes.length === 0}
           >
-            {loading ? "⏳ Comparing..." : `Compare ${selectedSchemes.length} Scheme(s)`}
+            {loading ? "Comparing..." : `Compare ${selectedSchemes.length} ${selectedSchemes.length === 1 ? "scheme" : "schemes"}`}
           </button>
         </div>
 
@@ -114,11 +119,11 @@ export function ComparisonView({ schemes, formData, isOpen, onClose }) {
                   <table style={styles.table}>
                     <thead>
                       <tr style={styles.headerRow}>
-                        <th style={styles.th}>Scheme Name</th>
+                        <th style={styles.th}>Scheme</th>
                         <th style={styles.th}>Benefits</th>
                         <th style={styles.th}>Timeline</th>
                         <th style={styles.th}>Docs</th>
-                        <th style={styles.th}>Your Score</th>
+                        <th style={styles.th}>Your match</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -151,7 +156,7 @@ export function ComparisonView({ schemes, formData, isOpen, onClose }) {
                         
                         {comp.pros && comp.pros.length > 0 && (
                           <div style={styles.prosList}>
-                            <p style={styles.prosTitle}>✅ Pros:</p>
+                            <p style={styles.prosTitle}>Pros</p>
                             {comp.pros.map((pro, i) => (
                               <div key={i} style={styles.proItem}>{pro}</div>
                             ))}
@@ -160,7 +165,7 @@ export function ComparisonView({ schemes, formData, isOpen, onClose }) {
 
                         {comp.cons && comp.cons.length > 0 && (
                           <div style={styles.consList}>
-                            <p style={styles.consTitle}>❌ Cons:</p>
+                            <p style={styles.consTitle}>Cons</p>
                             {comp.cons.map((con, i) => (
                               <div key={i} style={styles.conItem}>{con}</div>
                             ))}
@@ -175,7 +180,7 @@ export function ComparisonView({ schemes, formData, isOpen, onClose }) {
 
             {comparison.bestForUser && (
               <div style={styles.verdictBox}>
-                <p style={styles.verdictLabel}>🏆 BEST FOR YOU:</p>
+                <p style={styles.verdictLabel}>Best for you</p>
                 <h4 style={styles.verdictScheme}>{comparison.bestForUser}</h4>
                 {comparison.verdict && (
                   <p style={styles.verdictText}>{comparison.verdict}</p>
@@ -185,7 +190,7 @@ export function ComparisonView({ schemes, formData, isOpen, onClose }) {
 
             {comparison.combinationStrategy && (
               <div style={styles.strategyBox}>
-                <p style={styles.strategyLabel}>💼 Strategy:</p>
+                <p style={styles.strategyLabel}>Applying for more than one</p>
                 <p style={styles.strategyText}>{comparison.combinationStrategy}</p>
               </div>
             )}
@@ -197,10 +202,10 @@ export function ComparisonView({ schemes, formData, isOpen, onClose }) {
 }
 
 function getScoreColor(score) {
-  if (score >= 85) return "#dcfce7";
-  if (score >= 70) return "#dbeafe";
-  if (score >= 50) return "#fef3c7";
-  return "#fee2e2";
+  if (score >= 85) return "var(--ok-tint)";
+  if (score >= 70) return "var(--tint)";
+  if (score >= 50) return "var(--marigold-tint)";
+  return "var(--bad-tint)";
 }
 
 const styles = {
@@ -210,7 +215,7 @@ const styles = {
     left: 0,
     right: 0,
     bottom: 0,
-    background: "rgba(0, 0, 0, 0.5)",
+    background: "rgba(26, 29, 46, 0.55)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -219,26 +224,27 @@ const styles = {
   },
   modal: {
     background: "white",
-    borderRadius: "14px",
+    borderRadius: "6px",
     maxWidth: "900px",
     width: "95%",
     margin: "20px auto",
     maxHeight: "90vh",
     display: "flex",
     flexDirection: "column",
-    boxShadow: "0 20px 60px rgba(0, 0, 0, 0.3)",
+    boxShadow: "0 12px 40px rgba(26, 29, 46, 0.22)",
   },
   header: {
     padding: "24px",
-    borderBottom: "1px solid #e8eef7",
+    borderBottom: "1px solid var(--rule)",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
   },
   title: {
+    fontFamily: "var(--font-display)",
     fontSize: "18px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: 0,
   },
   closeBtn: {
@@ -246,17 +252,17 @@ const styles = {
     border: "none",
     fontSize: "24px",
     cursor: "pointer",
-    color: "#6c757d",
+    color: "var(--muted)",
   },
   selectorArea: {
     padding: "20px 24px",
-    background: "#f8f9fd",
-    borderBottom: "1px solid #e8eef7",
+    background: "var(--paper-2)",
+    borderBottom: "1px solid var(--rule)",
   },
   selectorLabel: {
     fontSize: "12px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: "0 0 12px 0",
   },
   schemeSelector: {
@@ -267,25 +273,25 @@ const styles = {
   },
   schemeTag: {
     background: "white",
-    border: "1.5px solid #dde0e8",
+    border: "1.5px solid var(--rule)",
     borderRadius: "20px",
     padding: "6px 12px",
     fontSize: "12px",
     fontWeight: "600",
-    color: "#4a5568",
+    color: "var(--text-2)",
     cursor: "pointer",
     transition: "all 0.2s ease",
   },
   schemeTagSelected: {
-    background: "#0066cc",
+    background: "var(--ink)",
     color: "white",
-    borderColor: "#0066cc",
+    borderColor: "var(--ink)",
   },
   compareBtn: {
-    background: "linear-gradient(135deg, #0066cc 0%, #0052a3 100%)",
+    background: "var(--ink)",
     color: "white",
     border: "none",
-    borderRadius: "8px",
+    borderRadius: "3px",
     padding: "10px 18px",
     fontSize: "13px",
     fontWeight: "600",
@@ -308,60 +314,61 @@ const styles = {
   spinner: {
     width: "40px",
     height: "40px",
-    border: "3px solid #e8eef7",
-    borderTop: "3px solid #0066cc",
+    border: "3px solid var(--rule)",
+    borderTop: "3px solid var(--ink)",
     borderRadius: "50%",
     animation: "spin 1s linear infinite",
   },
   loadingText: {
     marginTop: "16px",
     fontSize: "14px",
-    color: "#6c757d",
+    color: "var(--muted)",
   },
   tableContainer: {
     overflowX: "auto",
     marginBottom: "24px",
-    border: "1.5px solid #e8eef7",
-    borderRadius: "10px",
+    border: "1.5px solid var(--rule)",
+    borderRadius: "4px",
   },
   table: {
     width: "100%",
     borderCollapse: "collapse",
   },
   headerRow: {
-    background: "#f8f9fd",
+    background: "var(--paper-2)",
   },
   th: {
     padding: "12px",
     textAlign: "left",
     fontSize: "12px",
     fontWeight: "700",
-    color: "#0a1428",
-    borderBottom: "1.5px solid #e8eef7",
+    color: "var(--text)",
+    borderBottom: "1.5px solid var(--rule)",
   },
   tr: {
-    borderBottom: "1px solid #e8eef7",
+    borderBottom: "1px solid var(--rule)",
   },
   td: {
     padding: "12px",
     fontSize: "13px",
-    color: "#4a5568",
+    color: "var(--text-2)",
   },
   schemeName: {
-    color: "#0066cc",
+    fontFamily: "var(--font-display)",
+    color: "var(--ink)",
   },
   docBadge: {
-    background: "#f0f7ff",
-    border: "1px solid #d4e3ff",
+    background: "var(--tint)",
+    border: "1px solid var(--rule)",
     padding: "4px 8px",
-    borderRadius: "6px",
+    borderRadius: "3px",
     fontSize: "12px",
     fontWeight: "700",
-    color: "#0066cc",
+    color: "var(--ink)",
   },
   scoreBadge: {
     padding: "4px 10px",
-    borderRadius: "6px",
+    borderRadius: "3px",
     fontSize: "12px",
     fontWeight: "700",
     color: "#000",
@@ -374,15 +381,16 @@ const styles = {
     marginBottom: "24px",
   },
   prosConsBox: {
-    border: "1.5px solid #e8eef7",
-    borderRadius: "10px",
+    border: "1.5px solid var(--rule)",
+    borderRadius: "4px",
     padding: "16px",
-    background: "#f8f9fd",
+    background: "var(--paper-2)",
   },
   prosConsTitle: {
+    fontFamily: "var(--font-display)",
     fontSize: "14px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: "0 0 12px 0",
   },
   prosList: {
@@ -391,12 +399,12 @@ const styles = {
   prosTitle: {
     fontSize: "11px",
     fontWeight: "700",
-    color: "#059669",
+    color: "var(--ok)",
     margin: "0 0 8px 0",
   },
   proItem: {
     fontSize: "12px",
-    color: "#047857",
+    color: "var(--ok)",
     margin: "0 0 4px 0",
   },
   consList: {
@@ -405,18 +413,18 @@ const styles = {
   consTitle: {
     fontSize: "11px",
     fontWeight: "700",
-    color: "#dc2626",
+    color: "var(--bad)",
     margin: "0 0 8px 0",
   },
   conItem: {
     fontSize: "12px",
-    color: "#991b1b",
+    color: "var(--bad)",
     margin: "0 0 4px 0",
   },
   verdictBox: {
-    background: "linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)",
-    border: "2px solid #fcd34d",
-    borderRadius: "10px",
+    background: "var(--marigold-tint)",
+    border: "2px solid var(--marigold-rule)",
+    borderRadius: "4px",
     padding: "16px",
     marginBottom: "16px",
   },
@@ -427,21 +435,22 @@ const styles = {
     margin: "0 0 6px 0",
   },
   verdictScheme: {
+    fontFamily: "var(--font-display)",
     fontSize: "16px",
     fontWeight: "700",
-    color: "#78350f",
+    color: "var(--marigold-text)",
     margin: "0 0 8px 0",
   },
   verdictText: {
     fontSize: "13px",
-    color: "#78350f",
+    color: "var(--marigold-text)",
     margin: 0,
     lineHeight: "1.6",
   },
   strategyBox: {
-    background: "#f0f9ff",
+    background: "var(--tint)",
     border: "1.5px solid #bfdbfe",
-    borderRadius: "10px",
+    borderRadius: "4px",
     padding: "16px",
   },
   strategyLabel: {

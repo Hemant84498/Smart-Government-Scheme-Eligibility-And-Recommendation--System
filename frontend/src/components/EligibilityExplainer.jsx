@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { aiService } from "../utils/aiService";
+import { splitMark, markGlyph, markColor } from "../utils/reasonMark";
 
 export function EligibilityExplainer({ schemes, formData, isOpen, onClose }) {
   const [explanations, setExplanations] = useState(null);
@@ -26,10 +27,10 @@ export function EligibilityExplainer({ schemes, formData, isOpen, onClose }) {
 
   return (
     <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
+      <div style={styles.modal} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div style={styles.header}>
-          <h2 style={styles.title}>📊 Detailed Eligibility Breakdown</h2>
-          <button style={styles.closeBtn} onClick={onClose}>✕</button>
+          <h2 style={styles.title}>Eligibility breakdown</h2>
+          <button style={styles.closeBtn} onClick={onClose} aria-label="Close">×</button>
         </div>
 
         {loading && (
@@ -46,34 +47,38 @@ export function EligibilityExplainer({ schemes, formData, isOpen, onClose }) {
             ) : (
               explanations.map((exp, idx) => (
                 <div key={idx} style={styles.explanationCard}>
-                  <div style={{...styles.cardHeader, borderLeft: exp.eligible ? "4px solid #10b981" : "4px solid #ef4444"}}>
+                  <div style={{...styles.cardHeader, borderLeft: exp.eligible ? "4px solid var(--ok)" : "4px solid var(--bad)"}}>
                     <div>
                       <h4 style={styles.schemeName}>{exp.schemeName}</h4>
-                      <span style={{...styles.badge, background: exp.eligible ? "#dcfce7" : "#fee2e2", color: exp.eligible ? "#166534" : "#991b1b"}}>
-                        {exp.eligible ? "✓ Eligible" : "✗ Not Eligible"}
+                      <span style={{...styles.badge, background: exp.eligible ? "var(--ok-tint)" : "var(--bad-tint)", color: exp.eligible ? "var(--ok)" : "var(--bad)"}}>
+                        {exp.eligible ? "Eligible" : "Not eligible"}
                       </span>
                     </div>
                   </div>
 
                   <div style={styles.cardBody}>
                     <div style={styles.section}>
-                      <p style={styles.sectionTitle}>📋 Reasons:</p>
+                      <p style={styles.sectionTitle}>Reasons</p>
                       <div style={styles.reasonsList}>
-                        {(exp.reasons || []).map((reason, i) => (
-                          <div key={i} style={styles.reasonItem}>
-                            {reason}
-                          </div>
-                        ))}
+                        {(exp.reasons || []).map((reason, i) => {
+                          const m = splitMark(reason);
+                          return (
+                            <div key={i} style={styles.reasonItem}>
+                              <span style={{ color: markColor(m.tone), fontWeight: 700, marginRight: 8 }}>{markGlyph(m.tone)}</span>
+                              {m.text}
+                            </div>
+                          );
+                        })}
                       </div>
                     </div>
 
                     {exp.warnings && exp.warnings.length > 0 && (
                       <div style={styles.section}>
-                        <p style={styles.warningTitle}>⚠️ Warnings:</p>
+                        <p style={styles.warningTitle}>Things to check</p>
                         <div style={styles.warningsList}>
                           {exp.warnings.map((warning, i) => (
                             <div key={i} style={styles.warningItem}>
-                              {warning}
+                              {splitMark(warning).text}
                             </div>
                           ))}
                         </div>
@@ -119,7 +124,7 @@ const styles = {
     left: 0,
     right: 0,
     bottom: 0,
-    background: "rgba(0, 0, 0, 0.5)",
+    background: "rgba(26, 29, 46, 0.55)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -127,26 +132,27 @@ const styles = {
   },
   modal: {
     background: "white",
-    borderRadius: "14px",
+    borderRadius: "6px",
     maxWidth: "700px",
     width: "95%",
     maxHeight: "85vh",
     display: "flex",
     flexDirection: "column",
-    boxShadow: "0 20px 60px rgba(0, 0, 0, 0.3)",
+    boxShadow: "0 12px 40px rgba(26, 29, 46, 0.22)",
     animation: "slideUp 0.3s ease",
   },
   header: {
     padding: "24px",
-    borderBottom: "1px solid #e8eef7",
+    borderBottom: "1px solid var(--rule)",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
   },
   title: {
+    fontFamily: "var(--font-display)",
     fontSize: "18px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: 0,
   },
   closeBtn: {
@@ -154,7 +160,7 @@ const styles = {
     border: "none",
     fontSize: "24px",
     cursor: "pointer",
-    color: "#6c757d",
+    color: "var(--muted)",
   },
   content: {
     overflowY: "auto",
@@ -171,44 +177,45 @@ const styles = {
   spinner: {
     width: "40px",
     height: "40px",
-    border: "3px solid #e8eef7",
-    borderTop: "3px solid #0066cc",
+    border: "3px solid var(--rule)",
+    borderTop: "3px solid var(--ink)",
     borderRadius: "50%",
     animation: "spin 1s linear infinite",
   },
   loadingText: {
     marginTop: "16px",
     fontSize: "14px",
-    color: "#6c757d",
+    color: "var(--muted)",
   },
   noData: {
     textAlign: "center",
     fontSize: "14px",
-    color: "#6c757d",
+    color: "var(--muted)",
     padding: "40px 20px",
   },
   explanationCard: {
-    border: "1.5px solid #e8eef7",
-    borderRadius: "10px",
+    border: "1.5px solid var(--rule)",
+    borderRadius: "4px",
     marginBottom: "16px",
     overflow: "hidden",
     transition: "all 0.3s ease",
   },
   cardHeader: {
     padding: "16px",
-    background: "#f8f9fd",
+    background: "var(--paper-2)",
   },
   schemeName: {
+    fontFamily: "var(--font-display)",
     fontSize: "15px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: "0 0 8px 0",
   },
   badge: {
     fontSize: "11px",
     fontWeight: "700",
     padding: "4px 10px",
-    borderRadius: "6px",
+    borderRadius: "3px",
     display: "inline-block",
   },
   cardBody: {
@@ -220,13 +227,13 @@ const styles = {
   sectionTitle: {
     fontSize: "12px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: "0 0 8px 0",
   },
   warningTitle: {
     fontSize: "12px",
     fontWeight: "700",
-    color: "#dc2626",
+    color: "var(--bad)",
     margin: "0 0 8px 0",
   },
   reasonsList: {
@@ -241,18 +248,18 @@ const styles = {
   },
   reasonItem: {
     fontSize: "13px",
-    color: "#4a5568",
-    background: "#f0f7ff",
+    color: "var(--text-2)",
+    background: "var(--tint)",
     padding: "8px 10px",
-    borderRadius: "6px",
-    border: "1px solid #d4e3ff",
+    borderRadius: "3px",
+    border: "1px solid var(--rule)",
   },
   warningItem: {
     fontSize: "13px",
-    color: "#991b1b",
-    background: "#fef2f2",
+    color: "var(--bad)",
+    background: "var(--bad-tint)",
     padding: "8px 10px",
-    borderRadius: "6px",
-    border: "1px solid #fecaca",
+    borderRadius: "3px",
+    border: "1px solid var(--bad-rule)",
   },
 };

@@ -77,10 +77,10 @@ export function RoadmapModal({ schemeName, formData, isOpen, onClose }) {
 
   return (
     <div style={styles.overlay} onClick={onClose}>
-      <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
+      <div style={styles.modal} role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
         <div style={styles.header}>
-          <h2 style={styles.title}>🗺️ Application Roadmap</h2>
-          <button style={styles.closeBtn} onClick={onClose}>✕</button>
+          <h2 style={styles.title}>Steps to apply</h2>
+          <button style={styles.closeBtn} onClick={onClose} aria-label="Close">×</button>
         </div>
 
         {loading && (
@@ -96,7 +96,7 @@ export function RoadmapModal({ schemeName, formData, isOpen, onClose }) {
               <div style={styles.schemeInfo}>
                 <h3 style={styles.infoTitle}>{roadmap.schemeName}</h3>
                 {roadmap.totalTime && (
-                  <p style={styles.infoSubtext}>⏱️ Total Time: <strong>{roadmap.totalTime}</strong></p>
+                  <p style={styles.infoSubtext}>Total time: <strong>{roadmap.totalTime}</strong></p>
                 )}
               </div>
             )}
@@ -106,29 +106,29 @@ export function RoadmapModal({ schemeName, formData, isOpen, onClose }) {
                 {roadmap.steps.map((step, idx) => (
                   <div key={idx} style={styles.stepWrapper}>
                     <div
-                      style={{...styles.stepHeader, background: expandedStep === idx ? "#f0f7ff" : "transparent"}}
+                      style={{...styles.stepHeader, background: expandedStep === idx ? "var(--tint)" : "transparent"}}
                       onClick={() => setExpandedStep(expandedStep === idx ? -1 : idx)}
                     >
                       <div style={styles.stepNumber}>{step.step}</div>
                       <div style={styles.stepTitleContainer}>
                         <h4 style={styles.stepTitle}>{step.title}</h4>
-                        <p style={styles.stepDuration}>⏱️ {step.duration}</p>
+                        <p style={styles.stepDuration}>{step.duration}</p>
                       </div>
-                      <div style={styles.expandIcon}>{expandedStep === idx ? "▼" : "▶"}</div>
+                      <div style={styles.expandIcon}>{expandedStep === idx ? "−" : "+"}</div>
                     </div>
 
                     {expandedStep === idx && (
                       <div style={styles.stepBody}>
                         {step.description && (
                           <div style={styles.section}>
-                            <p style={styles.sectionTitle}>📝 Description:</p>
+                            <p style={styles.sectionTitle}>What to do</p>
                             <p style={styles.descriptionText}>{step.description}</p>
                           </div>
                         )}
 
                         {step.documents && step.documents.length > 0 && (
                           <div style={styles.section}>
-                            <p style={styles.sectionTitle}>📄 Required Documents:</p>
+                            <p style={styles.sectionTitle}>Documents needed</p>
                             <div style={styles.docsList}>
                               {step.documents.map((doc, i) => (
                                 <div key={i} style={styles.docItem}>
@@ -141,7 +141,7 @@ export function RoadmapModal({ schemeName, formData, isOpen, onClose }) {
 
                         {step.tips && step.tips.length > 0 && (
                           <div style={styles.section}>
-                            <p style={styles.sectionTitle}>💡 Tips:</p>
+                            <p style={styles.sectionTitle}>Tips</p>
                             <div style={styles.tipsList}>
                               {step.tips.map((tip, i) => (
                                 <div key={i} style={styles.tipItem}>
@@ -162,7 +162,7 @@ export function RoadmapModal({ schemeName, formData, isOpen, onClose }) {
 
             {roadmap.contactInfo && (
               <div style={styles.contactBox}>
-                <p style={styles.contactTitle}>📞 Need Help?</p>
+                <p style={styles.contactTitle}>Need help?</p>
                 <p style={styles.contactInfo}>{roadmap.contactInfo}</p>
               </div>
             )}
@@ -180,7 +180,7 @@ const styles = {
     left: 0,
     right: 0,
     bottom: 0,
-    background: "rgba(0, 0, 0, 0.5)",
+    background: "rgba(26, 29, 46, 0.55)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -188,25 +188,26 @@ const styles = {
   },
   modal: {
     background: "white",
-    borderRadius: "14px",
+    borderRadius: "6px",
     maxWidth: "750px",
     width: "95%",
     maxHeight: "85vh",
     display: "flex",
     flexDirection: "column",
-    boxShadow: "0 20px 60px rgba(0, 0, 0, 0.3)",
+    boxShadow: "0 12px 40px rgba(26, 29, 46, 0.22)",
   },
   header: {
     padding: "24px",
-    borderBottom: "1px solid #e8eef7",
+    borderBottom: "1px solid var(--rule)",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
   },
   title: {
+    fontFamily: "var(--font-display)",
     fontSize: "18px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: 0,
   },
   closeBtn: {
@@ -214,7 +215,7 @@ const styles = {
     border: "none",
     fontSize: "24px",
     cursor: "pointer",
-    color: "#6c757d",
+    color: "var(--muted)",
   },
   content: {
     overflowY: "auto",
@@ -231,32 +232,33 @@ const styles = {
   spinner: {
     width: "40px",
     height: "40px",
-    border: "3px solid #e8eef7",
-    borderTop: "3px solid #0066cc",
+    border: "3px solid var(--rule)",
+    borderTop: "3px solid var(--ink)",
     borderRadius: "50%",
     animation: "spin 1s linear infinite",
   },
   loadingText: {
     marginTop: "16px",
     fontSize: "14px",
-    color: "#6c757d",
+    color: "var(--muted)",
   },
   schemeInfo: {
-    background: "linear-gradient(135deg, #f0f7ff 0%, #e0efff 100%)",
-    border: "2px solid #d4e3ff",
-    borderRadius: "10px",
+    background: "var(--tint)",
+    border: "2px solid var(--rule)",
+    borderRadius: "4px",
     padding: "16px",
     marginBottom: "24px",
   },
   infoTitle: {
+    fontFamily: "var(--font-display)",
     fontSize: "16px",
     fontWeight: "700",
-    color: "#0066cc",
+    color: "var(--ink)",
     margin: 0,
   },
   infoSubtext: {
     fontSize: "13px",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: "8px 0 0 0",
   },
   stepsContainer: {
@@ -271,15 +273,15 @@ const styles = {
     alignItems: "center",
     gap: "12px",
     padding: "14px",
-    border: "1.5px solid #dde0e8",
-    borderRadius: "10px",
+    border: "1.5px solid var(--rule)",
+    borderRadius: "4px",
     cursor: "pointer",
     transition: "all 0.2s ease",
   },
   stepNumber: {
     width: "40px",
     height: "40px",
-    background: "linear-gradient(135deg, #0066cc 0%, #0052a3 100%)",
+    background: "var(--ink)",
     color: "white",
     borderRadius: "50%",
     display: "flex",
@@ -295,22 +297,22 @@ const styles = {
   stepTitle: {
     fontSize: "14px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: "0 0 2px 0",
   },
   stepDuration: {
     fontSize: "12px",
-    color: "#6c757d",
+    color: "var(--muted)",
     margin: 0,
   },
   expandIcon: {
     fontSize: "12px",
-    color: "#6c757d",
+    color: "var(--muted)",
     transition: "all 0.2s ease",
   },
   stepBody: {
     padding: "16px",
-    background: "#f8f9fd",
+    background: "var(--paper-2)",
     borderBottomLeftRadius: "10px",
     borderBottomRightRadius: "10px",
     borderTop: "none",
@@ -319,7 +321,7 @@ const styles = {
   connector: {
     width: "2px",
     height: "12px",
-    background: "#d4e3ff",
+    background: "var(--rule)",
     marginLeft: "19px",
   },
   section: {
@@ -328,12 +330,12 @@ const styles = {
   sectionTitle: {
     fontSize: "12px",
     fontWeight: "700",
-    color: "#0a1428",
+    color: "var(--text)",
     margin: "0 0 8px 0",
   },
   descriptionText: {
     fontSize: "13px",
-    color: "#4a5568",
+    color: "var(--text-2)",
     margin: 0,
     lineHeight: "1.6",
   },
@@ -344,11 +346,11 @@ const styles = {
   },
   docItem: {
     fontSize: "13px",
-    color: "#0066cc",
+    color: "var(--ink)",
     background: "white",
     padding: "6px 10px",
-    borderRadius: "6px",
-    border: "1px solid #d4e3ff",
+    borderRadius: "3px",
+    border: "1px solid var(--rule)",
   },
   tipsList: {
     display: "flex",
@@ -357,16 +359,16 @@ const styles = {
   },
   tipItem: {
     fontSize: "13px",
-    color: "#059669",
+    color: "var(--ok)",
     background: "white",
     padding: "6px 10px",
-    borderRadius: "6px",
-    border: "1px solid #d1fae5",
+    borderRadius: "3px",
+    border: "1px solid var(--ok-rule)",
   },
   contactBox: {
-    background: "#fef3c7",
-    border: "1.5px solid #fcd34d",
-    borderRadius: "10px",
+    background: "var(--marigold-tint)",
+    border: "1.5px solid var(--marigold-rule)",
+    borderRadius: "4px",
     padding: "14px",
   },
   contactTitle: {
@@ -377,7 +379,7 @@ const styles = {
   },
   contactInfo: {
     fontSize: "13px",
-    color: "#78350f",
+    color: "var(--marigold-text)",
     margin: 0,
     lineHeight: "1.5",
   },

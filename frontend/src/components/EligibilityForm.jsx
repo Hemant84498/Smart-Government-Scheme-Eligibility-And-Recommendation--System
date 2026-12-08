@@ -5,6 +5,8 @@ import { ConfidenceScore } from "./ConfidenceScore";
 import { ComparisonView } from "./ComparisonView";
 import { ConfidenceModal } from "./ConfidenceModal";
 import { aiService } from "../utils/aiService";
+import { splitMark } from "../utils/reasonMark";
+import "./EligibilityForm.css";
 
 const INDIAN_STATES = [
   "Andhra Pradesh", "Assam", "Bihar", "Chhattisgarh", "Delhi", "Goa",
@@ -151,75 +153,75 @@ function SchemeCard({ scheme, formData, selectedScheme, onSelectScheme }) {
     load();
     return () => { mounted = false; };
   }, [expanded, scheme, formData]);
-  
-  return (
-    <div 
-      style={{
-        ...styles.schemeCard,
-        ...( isSelected ? styles.schemeCardSelected : {}),
-        transform: expanded ? "translateY(-2px)" : "translateY(0)",
-        boxShadow: expanded ? "0 6px 20px rgba(0, 102, 204, 0.15)" : "0 2px 8px rgba(0, 102, 204, 0.08)"
-      }}
-    >
-      <div style={styles.schemeHeader}>
-        <h4 style={styles.schemeName}>{scheme.schemeName}</h4>
-        <span style={styles.badge}>{scheme.category}</span>
-      </div>
-      <p style={styles.benefit}>{scheme.description}</p>
 
-      {isSelected && (
-        <div style={styles.selectedIndicator}>
-          ✓ Details Below
+  const reasons = ((aiExplanation && aiExplanation.reasons) || []).map(splitMark);
+  const warnings = ((aiExplanation && aiExplanation.warnings) || []).map(splitMark);
+  const detailId = `scheme-detail-${scheme.id}`;
+
+  return (
+    <li className={`scheme${isSelected ? " is-selected" : ""}`}>
+      <div className="scheme-top">
+        <div className="scheme-text">
+          <h4 className="scheme-name">{scheme.schemeName}</h4>
+          <p className="scheme-desc">{scheme.description}</p>
         </div>
-      )}
+        <span className="scheme-tag">{scheme.category}</span>
+      </div>
 
       {expanded && (
-        <div style={styles.expandedContent}>
-          <div style={styles.criteria}>
-            <p style={styles.criteriaLabel}>📋 Eligibility:</p>
-            <div style={styles.criteriaList}>
-              {aiLoading && <div style={styles.loadingText}>Analyzing eligibility...</div>}
-              {!aiLoading && aiExplanation && (
-                (aiExplanation.reasons || []).map((r, i) => (
-                  <span key={i} style={styles.criteriaItem}>{r}</span>
-                ))
-              )}
+        <div className="scheme-detail" id={detailId}>
+          <p className="detail-title">Why this scheme fits</p>
+          {aiLoading && <p className="muted-line">Checking your details...</p>}
 
-              {!aiLoading && !aiExplanation && (
-                <>
-                  <span style={styles.criteriaItem}>✓ Age: {scheme.minAge}–{scheme.maxAge} yrs</span>
-                  {scheme.gender !== "Any" && <span style={styles.criteriaItem}>✓ {scheme.gender}</span>}
-                  <span style={styles.criteriaItem}>✓ Income ≤ ₹{(scheme.incomeLimit / 100000).toFixed(1)}L</span>
-                  {scheme.bplRequired === "Yes" && <span style={styles.criteriaItem}>✓ BPL Required</span>}
-                </>
-              )}
-            </div>
-            {aiExplanation && aiExplanation.warnings && aiExplanation.warnings.length > 0 && (
-              <div style={{ marginTop: 10 }}>
-                {aiExplanation.warnings.map((w, i) => (
-                  <div key={i} style={styles.warningItem}>{w}</div>
+          {!aiLoading && aiExplanation && reasons.length > 0 && (
+            <ul className="reason-list">
+              {reasons.map((r, i) => (
+                <li key={i} className={`reason reason-${r.tone}`}>{r.text}</li>
+              ))}
+            </ul>
+          )}
+
+          {!aiLoading && !aiExplanation && (
+            <ul className="reason-list">
+              <li className="reason">Age {scheme.minAge}–{scheme.maxAge} years</li>
+              {scheme.gender !== "Any" && <li className="reason">For {scheme.gender.toLowerCase()} applicants</li>}
+              <li className="reason">Annual income up to ₹{scheme.incomeLimit.toLocaleString("en-IN")}</li>
+              {scheme.bplRequired === "Yes" && <li className="reason">BPL status required</li>}
+            </ul>
+          )}
+
+          {warnings.length > 0 && (
+            <div className="warn-block">
+              <ul className="reason-list">
+                {warnings.map((w, i) => (
+                  <li key={i} className="reason reason-warn">{w.text}</li>
                 ))}
-              </div>
-            )}
-          </div>
+              </ul>
+            </div>
+          )}
         </div>
       )}
 
-      <div style={styles.cardActions}>
+      <div className="scheme-actions">
         <button
-          style={{...styles.actionBtn, ...styles.detailsBtn}}
+          type="button"
+          className="link-btn"
+          aria-expanded={expanded}
+          aria-controls={detailId}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? "Hide Details ▲" : "Show Details ▼"}
+          {expanded ? "Hide details" : "Show details"}
         </button>
         <button
-          style={{...styles.actionBtn, ...styles.selectBtn, ...(isSelected ? styles.selectBtnActive : {})}}
+          type="button"
+          className={`btn btn-outline btn-small${isSelected ? " is-on" : ""}`}
+          aria-pressed={isSelected}
           onClick={() => onSelectScheme(isSelected ? null : scheme)}
         >
-          {isSelected ? "Selected ✓" : "Select"}
+          {isSelected ? "Selected" : "Select"}
         </button>
       </div>
-    </div>
+    </li>
   );
 }
 
@@ -441,747 +443,293 @@ Respond with ONLY this JSON:
   const centralResults = results?.filter(s => s.state === "All") ?? [];
   const stateResults = results?.filter(s => s.state !== "All") ?? [];
 
+  const hasState = stateResults.length > 0;
+  const hasCentral = centralResults.length > 0;
+  const confidence = recommendation && recommendation.confidence;
+  const confidencePct = confidence && confidence.confidenceScore != null ? Number(confidence.confidenceScore) : null;
+
+  const summaryParts = [];
+  if (hasState) summaryParts.push(`${stateResults.length} from ${formData.state}`);
+  if (hasCentral) summaryParts.push(`${centralResults.length} from the Central Government`);
+
   return (
-    <div style={styles.container}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
-        * { box-sizing: border-box; }
-        input:focus, select:focus { border-color: #0066cc !important; box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.1) !important; }
-        input::placeholder { color: #999; }
-        @keyframes pulse {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.7; }
-        }
-        @keyframes slideIn {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes float {
-          0%, 100% { transform: translateY(0px); }
-          50% { transform: translateY(-15px); }
-        }
-        @keyframes spin {
-          0% { transform: rotate(0deg); }
-          100% { transform: rotate(360deg); }
-        }
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateY(20px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes shimmer {
-          0%, 100% { opacity: 1; }
-          50% { opacity: 0.5; }
-        }
-      `}</style>
-
-      <div style={styles.wrapper}>
-        <div style={styles.header}>
-          <h1 style={styles.title}>🇮🇳 Government Schemes Finder</h1>
-          <p style={styles.subtitle}>Discover all government schemes you're eligible for with AI-powered insights</p>
+    <div className="finder">
+      <header className="site-header">
+        <div className="site-header-inner">
+          <span className="wordmark">Government Schemes Finder</span>
         </div>
+      </header>
 
-        <form onSubmit={handleSubmit} style={styles.form}>
-          <div style={styles.grid}>
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Age *</label>
-              <input type="number" name="age" value={formData.age} onChange={handleChange} required min="0" max="120" placeholder="Years" style={styles.input} />
+      <main className="finder-main">
+        <section className="intro">
+          <h1>Find the schemes you qualify for</h1>
+          <p>Enter a few details. We check them against central and state schemes and tell you why each one matches.</p>
+        </section>
+
+        <div className="finder-grid">
+          <form className="sheet" onSubmit={handleSubmit}>
+            <fieldset className="group">
+              <legend>About you</legend>
+              <div className="fields">
+                <div className="field">
+                  <label htmlFor="age">Age</label>
+                  <input id="age" type="number" name="age" value={formData.age} onChange={handleChange} required min="0" max="120" placeholder="In years" />
+                </div>
+                <div className="field">
+                  <label htmlFor="gender">Gender</label>
+                  <select id="gender" name="gender" value={formData.gender} onChange={handleChange} required>
+                    <option value="">Select</option>
+                    <option>Male</option><option>Female</option><option>Other</option>
+                  </select>
+                </div>
+                <div className="field span-2">
+                  <label htmlFor="state">State</label>
+                  <select id="state" name="state" value={formData.state} onChange={handleChange} required>
+                    <option value="">Select your state</option>
+                    {INDIAN_STATES.map(s => <option key={s}>{s}</option>)}
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset className="group">
+              <legend>Income and category</legend>
+              <div className="fields">
+                <div className="field">
+                  <label htmlFor="caste">Caste category</label>
+                  <select id="caste" name="caste" value={formData.caste} onChange={handleChange} required>
+                    <option value="">Select</option>
+                    <option>General</option><option>OBC</option><option>SC</option><option>ST</option><option>EWS</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="income">Annual income (₹)</label>
+                  <input id="income" type="number" name="income" value={formData.income} onChange={handleChange} required min="0" placeholder="e.g. 250000" />
+                </div>
+                <div className="field">
+                  <label htmlFor="bpl">BPL status<span className="opt">optional</span></label>
+                  <select id="bpl" name="bpl" value={formData.bpl} onChange={handleChange}>
+                    <option value="">Not sure</option>
+                    <option>Yes</option><option>No</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="disability">Disability<span className="opt">optional</span></label>
+                  <select id="disability" name="disability" value={formData.disability} onChange={handleChange}>
+                    <option>No</option><option>Yes</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset className="group">
+              <legend>What you need</legend>
+              <div className="fields">
+                <div className="field span-2">
+                  <label htmlFor="purpose">Looking for help with</label>
+                  <select id="purpose" name="purpose" value={formData.purpose} onChange={handleChange} required>
+                    <option value="">Select</option>
+                    <option>Health</option><option>Education</option><option>Employment</option>
+                    <option>Farmer Support</option><option>Women Welfare</option><option>Pension</option>
+                  </select>
+                </div>
+                <div className="field span-2">
+                  <label htmlFor="employment">Employment status<span className="opt">optional</span></label>
+                  <select id="employment" name="employment" value={formData.employment} onChange={handleChange}>
+                    <option value="">Select</option>
+                    <option>Student</option><option>Unemployed</option><option>Self Employed</option>
+                    <option>Salaried</option><option>Farmer</option>
+                  </select>
+                </div>
+              </div>
+            </fieldset>
+
+            <div className="form-actions">
+              <button type="submit" disabled={loading} className="btn">
+                {loading ? (<><span className="spinner" aria-hidden="true" />Checking</>) : "Check eligibility"}
+              </button>
+              <button type="button" onClick={handleReset} className="link-btn">Clear form</button>
             </div>
+          </form>
 
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Gender *</label>
-              <select name="gender" value={formData.gender} onChange={handleChange} required style={styles.select}>
-                <option value="">Select Gender</option>
-                <option>Male</option><option>Female</option><option>Other</option>
-              </select>
-            </div>
+          <section className="results" aria-live="polite">
+            {results === null && (
+              <div className="empty">
+                <h2>Your matches will appear here</h2>
+                <p>Fill in the form and choose Check eligibility. You will see:</p>
+                <ul>
+                  <li>every central and state scheme that fits your details</li>
+                  <li>the one scheme we think suits you best, and how sure we are</li>
+                  <li>the documents and steps you need to apply</li>
+                </ul>
+              </div>
+            )}
 
-            <div style={styles.formGroup}>
-              <label style={styles.label}>State *</label>
-              <select name="state" value={formData.state} onChange={handleChange} required style={styles.select}>
-                <option value="">Select State</option>
-                {INDIAN_STATES.map(s => <option key={s}>{s}</option>)}
-              </select>
-            </div>
-
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Caste Category *</label>
-              <select name="caste" value={formData.caste} onChange={handleChange} required style={styles.select}>
-                <option value="">Select Category</option>
-                <option>General</option><option>OBC</option><option>SC</option><option>ST</option><option>EWS</option>
-              </select>
-            </div>
-
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Annual Income (₹) *</label>
-              <input type="number" name="income" value={formData.income} onChange={handleChange} required min="0" placeholder="e.g. 250000" style={styles.input} />
-            </div>
-
-            <div style={styles.formGroup}>
-              <label style={styles.label}>BPL Status</label>
-              <select name="bpl" value={formData.bpl} onChange={handleChange} style={styles.select}>
-                <option value="">Select</option>
-                <option>Yes</option><option>No</option>
-              </select>
-            </div>
-
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Purpose *</label>
-              <select name="purpose" value={formData.purpose} onChange={handleChange} required style={styles.select}>
-                <option value="">Select Purpose</option>
-                <option>Health</option><option>Education</option><option>Employment</option>
-                <option>Farmer Support</option><option>Women Welfare</option><option>Pension</option>
-              </select>
-            </div>
-
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Employment Status</label>
-              <select name="employment" value={formData.employment} onChange={handleChange} style={styles.select}>
-                <option value="">Select Status</option>
-                <option>Student</option><option>Unemployed</option><option>Self Employed</option>
-                <option>Salaried</option><option>Farmer</option>
-              </select>
-            </div>
-
-            <div style={styles.formGroup}>
-              <label style={styles.label}>Disability</label>
-              <select name="disability" value={formData.disability} onChange={handleChange} style={styles.select}>
-                <option>No</option><option>Yes</option>
-              </select>
-            </div>
-          </div>
-
-          <div style={styles.buttonGroup}>
-            <button type="submit" disabled={loading} style={{ ...styles.submitBtn, opacity: loading ? 0.7 : 1 }}>
-              {loading ? "⏳ Checking..." : "🔍 Check Eligibility"}
-            </button>
-            <button type="button" onClick={handleReset} style={styles.resetBtn}>🔄 Reset</button>
-          </div>
-        </form>
-
-        {results !== null && (
-          <div style={styles.resultsSection}>
-            {results.length > 0 ? (
-              <>
-                <div style={styles.resultHeader}>
-                  <div style={styles.resultCount}>{results.length}</div>
-                  <div>
-                    <h3 style={styles.resultTitle}>Schemes Found!</h3>
-                    <p style={styles.resultSubtitle}>Click cards to see more details</p>
-                  </div>
+            {results !== null && results.length > 0 && (
+              <div className="results-body">
+                <div className="results-head">
+                  <h2>
+                    <span className="count">{results.length}</span>{" "}
+                    {results.length === 1 ? "scheme matches" : "schemes match"} your details
+                  </h2>
+                  {summaryParts.length > 0 && <p>{summaryParts.join(", ")}</p>}
                 </div>
 
+                {recommendationLoading && (
+                  <div className="best-loading">
+                    <span className="spinner is-dark" aria-hidden="true" />
+                    Picking the best match for you
+                  </div>
+                )}
+
                 {recommendation && (
-                  <div style={styles.recommendationBox}>
-                    <div style={styles.recommendationHeader}>
-                      <div style={styles.aiIcon}>⭐ AI RECOMMENDATION - BEST SCHEME FOR YOU</div>
-                      <div style={styles.recommendationAdvice}>{recommendation.overallAdvice}</div>
-                    </div>
+                  <div className="best">
+                    <p className="best-label">Best match for you</p>
                     {recommendation.bestScheme && (
-                      <div style={styles.topSchemeCard}>
-                        <div style={styles.topSchemeIcon}>✨</div>
-                        <div style={styles.topSchemeContent}>
-                          <h4 style={styles.topSchemeName}>{recommendation.bestScheme.schemeName}</h4>
-                          <p style={styles.topSchemeReason}>{recommendation.bestScheme.reason}</p>
-                          {recommendation.confidence && recommendation.confidence.confidenceScore != null && (
-                            <p style={styles.recommendationConfidence}>
-                              AI Confidence: {recommendation.confidence.confidenceScore}%
-                              {recommendation.confidence.confidenceReason && (
-                                <span style={styles.confidenceReason}> ({recommendation.confidence.confidenceReason})</span>
-                              )}
-                            </p>
-                          )}
+                      <>
+                        <h3 className="best-name">{recommendation.bestScheme.schemeName}</h3>
+                        <p className="best-reason">{recommendation.bestScheme.reason}</p>
+                      </>
+                    )}
+                    {recommendation.overallAdvice && <p className="best-advice">{recommendation.overallAdvice}</p>}
+
+                    {confidencePct !== null && confidencePct > 0 && (
+                      <div className="best-confidence">
+                        <div className="meter" role="img" aria-label={`Confidence ${confidencePct} percent`}>
+                          <span style={{ width: `${Math.max(0, Math.min(100, confidencePct))}%` }} />
                         </div>
+                        <span>
+                          <strong>{confidencePct}% confident</strong>
+                          {confidence.confidenceReason ? `. ${confidence.confidenceReason}` : ""}
+                        </span>
                       </div>
                     )}
-                    <div style={styles.aiActionButtons}>
-                      <button
-                        style={styles.aiActionBtn}
-                        onClick={() => setShowConfidenceModal(true)}
-                      >
-                        ⭐ AI Confidence Score
+
+                    <div className="best-actions">
+                      <button type="button" className="btn btn-outline" onClick={() => setShowConfidenceModal(true)}>
+                        Confidence score
                       </button>
-                      <button
-                        style={styles.aiActionBtn}
-                        onClick={() => setShowRoadmap(true)}
-                      >
-                        🗺️ Application Roadmap
+                      <button type="button" className="btn btn-outline" onClick={() => setShowRoadmap(true)}>
+                        Steps to apply
                       </button>
-                      <button
-                        style={styles.aiActionBtn}
-                        onClick={() => setShowComparison(true)}
-                      >
-                        ⚖️ Compare Schemes
+                      <button type="button" className="btn btn-outline" onClick={() => setShowComparison(true)}>
+                        Compare schemes
                       </button>
                     </div>
                   </div>
                 )}
 
-                {recommendationLoading && (
-                  <div style={styles.recommendationBox}>
-                    <div style={styles.loadingText}>⏳ AI is analyzing schemes for you...</div>
-                  </div>
-                )}
-
-                {/* Selected scheme panel (shows confidence + quick why) */}
                 {selectedScheme && (
-                  <div style={styles.selectedSchemePanel}>
-                    <div style={styles.selectedSchemeHeader}>
-                      <h4 style={styles.panelSchemeName}>{selectedScheme.schemeName}</h4>
-                      <p style={styles.panelDescription}>{selectedScheme.description}</p>
-                    </div>
-                    <div style={styles.panelBody}>
-                      <div style={{ flex: 1 }}>
+                  <div className="picked">
+                    <h3>{selectedScheme.schemeName}</h3>
+                    <p>{selectedScheme.description}</p>
+                    <div className="picked-body">
+                      <div>
                         <ConfidenceScore schemeName={selectedScheme.schemeName} scheme={selectedScheme} formData={formData} />
                       </div>
-                      <div style={{ flex: 1, marginLeft: 18 }}>
-                        <p style={styles.sectionTitle}>🔎 Quick Why?</p>
-                        {selectedExplanationLoading && <div style={styles.loadingText}>Analyzing...</div>}
+                      <div className="picked-why">
+                        <h4>Why it matches</h4>
+                        {selectedExplanationLoading && <p className="muted-line">Checking your details...</p>}
                         {!selectedExplanationLoading && selectedExplanation && (
-                          <div style={styles.reasonsList}>
-                            {(selectedExplanation.reasons || []).slice(0,4).map((r, i) => (
-                              <div key={i} style={styles.reasonItem}>{r}</div>
+                          <ul className="reason-list">
+                            {(selectedExplanation.reasons || []).slice(0, 4).map(splitMark).map((r, i) => (
+                              <li key={i} className={`reason reason-${r.tone}`}>{r.text}</li>
                             ))}
-                          </div>
+                          </ul>
                         )}
                         {!selectedExplanationLoading && !selectedExplanation && (
-                          <div style={styles.reasonsList}>
-                            <div style={styles.reasonItem}>Select 'Show Details' on the card for criteria</div>
-                          </div>
+                          <p className="muted-line" style={{ animation: "none" }}>Use Show details on a scheme to see its criteria.</p>
                         )}
-                        <div style={{ marginTop: 12 }}>
-                          <button style={styles.aiActionBtn} onClick={() => setShowExplainer(true)}>Open Detailed Explanation</button>
-                        </div>
+                        <button type="button" className="btn btn-outline btn-small" onClick={() => setShowExplainer(true)}>
+                          Full eligibility breakdown
+                        </button>
                       </div>
                     </div>
                   </div>
                 )}
 
-                {stateResults.length > 0 && (
-                  <div style={styles.schemeSection}>
-                    <div style={styles.sectionDivider}>🏛️ {formData.state} State Schemes ({stateResults.length})</div>
-                    <div style={styles.schemeGrid}>
+                {hasState && (
+                  <div className="scheme-group">
+                    <h3>{formData.state} schemes <span>{stateResults.length}</span></h3>
+                    <ul className="scheme-list">
                       {stateResults.map((scheme) => (
-                        <SchemeCard 
-                          key={scheme.id} 
+                        <SchemeCard
+                          key={scheme.id}
                           scheme={scheme}
                           formData={formData}
                           selectedScheme={selectedScheme}
                           onSelectScheme={setSelectedScheme}
                         />
                       ))}
-                    </div>
+                    </ul>
                   </div>
                 )}
 
-                {centralResults.length > 0 && (
-                  <div style={styles.schemeSection}>
-                    <div style={styles.sectionDivider}>🇮🇳 Central Government Schemes ({centralResults.length})</div>
-                    <div style={styles.schemeGrid}>
+                {hasCentral && (
+                  <div className="scheme-group">
+                    <h3>Central Government schemes <span>{centralResults.length}</span></h3>
+                    <ul className="scheme-list">
                       {centralResults.map((scheme) => (
-                      <SchemeCard 
-                        key={scheme.id} 
-                        scheme={scheme}
-                        formData={formData}
-                        selectedScheme={selectedScheme}
-                        onSelectScheme={setSelectedScheme}
-                      />
-                    ))}
-                    </div>
+                        <SchemeCard
+                          key={scheme.id}
+                          scheme={scheme}
+                          formData={formData}
+                          selectedScheme={selectedScheme}
+                          onSelectScheme={setSelectedScheme}
+                        />
+                      ))}
+                    </ul>
                   </div>
                 )}
-              </>
-            ) : (
-              <div style={styles.noResults}>
-                <div style={styles.noResultsIcon}>😕</div>
-                <h4 style={styles.noResultsTitle}>No Schemes Found</h4>
-                <p style={styles.noResultsText}>Your criteria don't match any available schemes</p>
-                <div style={styles.suggestionBox}>
-                  <p style={styles.suggestionTitle}>💡 Try adjusting:</p>
-                  <div style={styles.suggestionList}>
-                    <div style={styles.suggestionItem}>• <strong>Income</strong>: Reduce it (most schemes max ₹2-5 lakhs)</div>
-                    <div style={styles.suggestionItem}>• <strong>Employment</strong>: Match with purpose (Farmer→Farmer Support)</div>
-                    <div style={styles.suggestionItem}>• <strong>Purpose</strong>: Try Health, Education, or Women Welfare</div>
-                    <div style={styles.suggestionItem}>• <strong>Caste</strong>: Select SC/ST/OBC for more options</div>
-                  </div>
-                </div>
               </div>
             )}
-          </div>
-        )}
 
-        {/* AI Modal Components */}
-        <ConfidenceModal
-          scheme={selectedScheme || recommendation?.bestScheme}
-          formData={formData}
-          isOpen={showConfidenceModal}
-          onClose={() => setShowConfidenceModal(false)}
-        />
+            {results !== null && results.length === 0 && (
+              <div className="none results-body">
+                <h2>No schemes match these details</h2>
+                <p>Schemes have strict limits, so a small change can make a difference. Try one of these:</p>
+                <ul>
+                  <li><strong>Income:</strong> most schemes cap it between ₹2 and ₹5 lakh.</li>
+                  <li><strong>Employment status:</strong> match it to what you need, such as Farmer for Farmer Support.</li>
+                  <li><strong>Looking for help with:</strong> try Health, Education or Women Welfare.</li>
+                  <li><strong>Caste category:</strong> SC, ST and OBC unlock more scholarships and loans.</li>
+                </ul>
+              </div>
+            )}
+          </section>
+        </div>
+      </main>
 
-        <EligibilityExplainer 
-          schemes={results || []} 
-          formData={formData}
-          isOpen={showExplainer}
-          onClose={() => setShowExplainer(false)}
-        />
+      <ConfidenceModal
+        scheme={selectedScheme || recommendation?.bestScheme}
+        formData={formData}
+        isOpen={showConfidenceModal}
+        onClose={() => setShowConfidenceModal(false)}
+      />
 
-        <RoadmapModal 
-          schemeName={selectedScheme?.schemeName || recommendation?.bestScheme?.schemeName}
-          formData={formData}
-          isOpen={showRoadmap}
-          onClose={() => setShowRoadmap(false)}
-        />
+      <EligibilityExplainer
+        schemes={results || []}
+        formData={formData}
+        isOpen={showExplainer}
+        onClose={() => setShowExplainer(false)}
+      />
 
-        <ComparisonView 
-          schemes={results || []}
-          formData={formData}
-          isOpen={showComparison}
-          onClose={() => setShowComparison(false)}
-        />
-      </div>
+      <RoadmapModal
+        schemeName={selectedScheme?.schemeName || recommendation?.bestScheme?.schemeName}
+        formData={formData}
+        isOpen={showRoadmap}
+        onClose={() => setShowRoadmap(false)}
+      />
+
+      <ComparisonView
+        schemes={results || []}
+        formData={formData}
+        isOpen={showComparison}
+        onClose={() => setShowComparison(false)}
+      />
     </div>
   );
 }
-
-const styles = {
-  container: {
-    minHeight: "100vh",
-    background: "linear-gradient(135deg, #f8f9fd 0%, #f0f4ff 100%)",
-    padding: "30px 20px",
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
-  },
-  wrapper: {
-    maxWidth: "1100px",
-    margin: "0 auto",
-  },
-  header: {
-    marginBottom: "35px",
-    textAlign: "center",
-  },
-  title: {
-    fontSize: "38px",
-    fontWeight: "700",
-    color: "#0a1428",
-    margin: "0 0 10px 0",
-  },
-  subtitle: {
-    fontSize: "15px",
-    color: "#6c757d",
-    margin: 0,
-  },
-  form: {
-    background: "white",
-    borderRadius: "14px",
-    padding: "35px",
-    boxShadow: "0 2px 12px rgba(0, 102, 204, 0.1)",
-    marginBottom: "35px",
-    border: "1px solid #e8eef7",
-  },
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))",
-    gap: "20px",
-    marginBottom: "28px",
-  },
-  formGroup: {
-    display: "flex",
-    flexDirection: "column",
-  },
-  label: {
-    fontSize: "12px",
-    fontWeight: "600",
-    color: "#0a1428",
-    marginBottom: "7px",
-    textTransform: "uppercase",
-    letterSpacing: "0.4px",
-  },
-  input: {
-    padding: "11px 13px",
-    border: "1.5px solid #dde0e8",
-    borderRadius: "8px",
-    fontSize: "14px",
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
-    transition: "all 0.2s ease",
-    outline: "none",
-    backgroundColor: "#fafbfc",
-  },
-  select: {
-    padding: "11px 13px",
-    border: "1.5px solid #dde0e8",
-    borderRadius: "8px",
-    fontSize: "14px",
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
-    background: "white",
-    transition: "all 0.2s ease",
-    outline: "none",
-    appearance: "none",
-    backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%230066cc' d='M5 8L0 3h10z'/%3E%3C/svg%3E")`,
-    backgroundRepeat: "no-repeat",
-    backgroundPosition: "right 11px center",
-    paddingRight: "33px",
-  },
-  buttonGroup: {
-    display: "flex",
-    gap: "10px",
-  },
-  submitBtn: {
-    flex: 1,
-    padding: "13px 22px",
-    background: "linear-gradient(135deg, #0066cc 0%, #0052a3 100%)",
-    color: "white",
-    border: "none",
-    borderRadius: "8px",
-    fontSize: "14px",
-    fontWeight: "600",
-    cursor: "pointer",
-    transition: "all 0.2s ease",
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
-    boxShadow: "0 3px 12px rgba(0, 102, 204, 0.25)",
-  },
-  resetBtn: {
-    padding: "13px 22px",
-    background: "#f0f0f0",
-    color: "#0a1428",
-    border: "none",
-    borderRadius: "8px",
-    fontSize: "14px",
-    fontWeight: "600",
-    cursor: "pointer",
-    transition: "all 0.2s ease",
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
-  },
-  resultsSection: {
-    background: "white",
-    borderRadius: "14px",
-    padding: "35px",
-    boxShadow: "0 2px 12px rgba(0, 102, 204, 0.1)",
-    border: "1px solid #e8eef7",
-    animation: "slideIn 0.5s ease",
-  },
-  resultHeader: {
-    display: "flex",
-    gap: "18px",
-    alignItems: "center",
-    marginBottom: "35px",
-    paddingBottom: "25px",
-    borderBottom: "2px solid #e8eef7",
-  },
-  resultCount: {
-    fontSize: "44px",
-    fontWeight: "700",
-    color: "#0066cc",
-    minWidth: "60px",
-  },
-  resultTitle: {
-    fontSize: "22px",
-    fontWeight: "700",
-    color: "#0a1428",
-    margin: "0 0 3px 0",
-  },
-  resultSubtitle: {
-    fontSize: "13px",
-    color: "#6c757d",
-    margin: 0,
-  },
-  schemeSection: {
-    marginBottom: "35px",
-  },
-  sectionDivider: {
-    fontSize: "14px",
-    fontWeight: "600",
-    color: "#0a1428",
-    marginBottom: "16px",
-    paddingBottom: "10px",
-    borderBottom: "2px solid #e8eef7",
-  },
-  schemeGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-    gap: "14px",
-  },
-  schemeCard: {
-    background: "linear-gradient(135deg, #f8fafb 0%, #f0f4ff 100%)",
-    border: "1.5px solid #dde0e8",
-    borderRadius: "10px",
-    padding: "16px",
-    transition: "all 0.3s ease",
-    cursor: "pointer",
-    position: "relative",
-  },
-  schemeHeader: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: "10px",
-    marginBottom: "10px",
-  },
-  schemeName: {
-    fontSize: "15px",
-    fontWeight: "700",
-    color: "#0a1428",
-    margin: 0,
-    lineHeight: "1.3",
-  },
-  badge: {
-    fontSize: "11px",
-    fontWeight: "700",
-    backgroundColor: "#0066cc",
-    color: "white",
-    padding: "3px 10px",
-    borderRadius: "16px",
-    whiteSpace: "nowrap",
-    flexShrink: 0,
-  },
-  benefit: {
-    fontSize: "13px",
-    color: "#4a5568",
-    margin: "0 0 0 0",
-    lineHeight: "1.5",
-  },
-  expandedContent: {
-    marginTop: "14px",
-    paddingTop: "14px",
-    borderTop: "1px solid #dde0e8",
-  },
-  criteria: {
-    marginBottom: "0",
-  },
-  criteriaLabel: {
-    fontSize: "12px",
-    fontWeight: "700",
-    color: "#0a1428",
-    margin: "0 0 8px 0",
-  },
-  criteriaList: {
-    display: "grid",
-    gridTemplateColumns: "1fr",
-    gap: "6px",
-  },
-  criteriaItem: {
-    fontSize: "12px",
-    color: "#0066cc",
-    background: "white",
-    padding: "6px 8px",
-    borderRadius: "5px",
-    border: "1px solid #dde0e8",
-    display: "block",
-  },
-  schemeCardSelected: {
-    border: "2px solid rgba(0,102,204,0.18)",
-    background: "linear-gradient(135deg, #f0f7ff 0%, #f8fbff 100%)",
-  },
-  selectedIndicator: {
-    position: "absolute",
-    right: "12px",
-    top: "12px",
-    background: "#e6f4ff",
-    color: "#0052a3",
-    padding: "6px 10px",
-    borderRadius: "12px",
-    fontWeight: 700,
-    fontSize: "12px",
-  },
-  selectedSchemePanel: {
-    background: "white",
-    border: "1.5px solid #e8eef7",
-    borderRadius: "12px",
-    padding: "18px",
-    display: "flex",
-    flexDirection: "column",
-    gap: "12px",
-    marginBottom: "18px",
-    boxShadow: "0 6px 18px rgba(0,102,204,0.06)",
-  },
-  selectedSchemeHeader: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "6px",
-  },
-  panelSchemeName: {
-    fontSize: "16px",
-    fontWeight: "800",
-    color: "#0a1428",
-    margin: 0,
-  },
-  panelDescription: {
-    fontSize: "13px",
-    color: "#4a5568",
-    margin: 0,
-  },
-  panelBody: {
-    display: "flex",
-    gap: "18px",
-    alignItems: "flex-start",
-  },
-  sectionTitle: {
-    fontSize: "13px",
-    fontWeight: "700",
-    color: "#0066cc",
-    margin: "0 0 8px 0",
-  },
-  reasonsList: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "8px",
-  },
-  reasonItem: {
-    fontSize: "13px",
-    color: "#4a5568",
-    background: "#f0f7ff",
-    padding: "8px 10px",
-    borderRadius: "6px",
-    border: "1px solid #d4e3ff",
-  },
-  warningItem: {
-    fontSize: "13px",
-    color: "#991b1b",
-    background: "#fff5f5",
-    padding: "8px 10px",
-    borderRadius: "6px",
-    border: "1px solid #fecaca",
-  },
-  noResults: {
-    textAlign: "center",
-    padding: "50px 20px",
-  },
-  noResultsIcon: {
-    fontSize: "56px",
-    marginBottom: "16px",
-  },
-  noResultsTitle: {
-    fontSize: "19px",
-    fontWeight: "700",
-    color: "#0a1428",
-    margin: "0 0 6px 0",
-  },
-  noResultsText: {
-    fontSize: "13px",
-    color: "#6c757d",
-    margin: 0,
-  },
-  suggestionBox: {
-    marginTop: "24px",
-    padding: "16px",
-    background: "#f0f7ff",
-    borderRadius: "8px",
-    border: "1px solid #d4e3ff",
-  },
-  suggestionTitle: {
-    fontSize: "13px",
-    fontWeight: "700",
-    color: "#0066cc",
-    margin: "0 0 10px 0",
-  },
-  suggestionList: {
-    display: "grid",
-    gap: "8px",
-  },
-  suggestionItem: {
-    fontSize: "13px",
-    color: "#0a1428",
-    lineHeight: "1.5",
-  },
-  recommendationBox: {
-    background: "linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%)",
-    border: "3px solid #ff9800",
-    borderRadius: "14px",
-    padding: "24px",
-    marginBottom: "32px",
-    boxShadow: "0 8px 24px rgba(255, 152, 0, 0.25)",
-    animation: "slideIn 0.5s ease",
-  },
-  recommendationHeader: {
-    marginBottom: "20px",
-  },
-  aiIcon: {
-    fontSize: "18px",
-    fontWeight: "700",
-    color: "#e65100",
-    marginBottom: "10px",
-    display: "block",
-  },
-  recommendationAdvice: {
-    fontSize: "15px",
-    color: "#bf360c",
-    fontWeight: "600",
-    margin: 0,
-    lineHeight: "1.6",
-  },
-  topSchemeCard: {
-    background: "white",
-    border: "2px solid #ff9800",
-    borderRadius: "12px",
-    padding: "20px",
-    display: "flex",
-    gap: "16px",
-    alignItems: "flex-start",
-    boxShadow: "0 4px 12px rgba(255, 152, 0, 0.2)",
-  },
-  topSchemeIcon: {
-    fontSize: "32px",
-    minWidth: "50px",
-    textAlign: "center",
-  },
-  topSchemeContent: {
-    flex: 1,
-  },
-  topSchemeName: {
-    fontSize: "16px",
-    fontWeight: "700",
-    color: "#0a1428",
-    margin: "0 0 10px 0",
-  },
-  topSchemeReason: {
-    fontSize: "14px",
-    color: "#4a5568",
-    margin: 0,
-    lineHeight: "1.6",
-  },
-  recommendationConfidence: {
-    fontSize: "13px",
-    color: "#0066cc",
-    margin: "8px 0 0 0",
-    fontWeight: "600",
-  },
-  confidenceReason: {
-    fontSize: "12px",
-    color: "#4a5568",
-    fontWeight: "400",
-  },
-  loadingText: {
-    textAlign: "center",
-    fontSize: "16px",
-    color: "#e65100",
-    fontWeight: "600",
-    padding: "20px",
-    animation: "pulse 2s ease-in-out infinite",
-  },
-  aiActionButtons: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-    gap: "14px",
-    marginTop: "24px",
-    paddingTop: "20px",
-    borderTop: "2px solid #ffb74d",
-  },
-  aiActionBtn: {
-    padding: "14px 18px",
-    background: "linear-gradient(135deg, #0066cc 0%, #0052a3 100%)",
-    color: "white",
-    border: "none",
-    borderRadius: "8px",
-    fontSize: "13px",
-    fontWeight: "600",
-    cursor: "pointer",
-    transition: "all 0.3s ease",
-    fontFamily: "'Plus Jakarta Sans', sans-serif",
-    boxShadow: "0 4px 12px rgba(0, 102, 204, 0.2)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: "8px",
-  },
-};
-
 
 // simple heuristic used when AI isn't available or fails
 function heuristicRecommendation(schemes) {
